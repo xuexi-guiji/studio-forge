@@ -14,11 +14,7 @@
 dsh plugin --profile <你的 profile> add file:/绝对路径/studio-forge-0.2.2-rc.1.tgz
 ```
 
-**方式二：直接从仓库分支装（可复现性弱，试用够用）：**
-
-```bash
-dsh plugin --profile <你的 profile> add github:xuexi-guiji/studio-forge#main
-```
+本包未发布到 npm（`package.json` 里的 `"private": true` 是有意的），请用上面的 tarball 方式安装。
 
 `add` 会自动把 `studio-forge` 写进该 profile 的 `dsh.profile.bundles`，不需要手改 bundles。装完重启 `dsh`，进入 设置 → Studio，应看到绿色「自检通过」条；红色会点名具体异常项。
 
@@ -62,5 +58,12 @@ node tests/run.mjs        # 105 项单测，Node >= 22
 
 - 生成能力与门禁在 `0.2.2-rc.3` 上完整验证过；发布包另做过 35 项真机端到端验收（安装/启动/自检/L3/L2/升级/卸载回滚），并补过一轮真实模型回合：模型自建草稿 → 九门修正 → 审批放行 freeze → build → 装入新 profile 后由模型自己调用生成的工具。
 - `freeze` 必须在打开的对话轮次里经审批通道放行；headless / CLI 没有审批应答器，会按 fail-closed 返回 `APPROVAL_UNAVAILABLE`，这是设计行为，不是缺陷。
-- 未在 `0.2.2-rc.2` 之外的其他宿主上做全量验证；0.2.3 尚不存在。
+- 未在 `0.2.2-rc.3` 之外的其他宿主上做全量验证（`rc.1` / `rc.2` 只有部分对照），`0.2.3` 尚不存在。
 - 已知 P2：`regex-tool` 模板当前只做「匹配原文、换行拼接」，规格描述里的去重与数字升序尚未落到实现；本版本仍非 GA。
+
+## 仓库结构与文档口径
+
+- 仓库树 = Release 包内容（60 件）+ 仓库补充项（`tests/`、ESLint/Prettier/EditorConfig 配置、`package-lock.json`、CI 流水线）。
+- 部分文档与开发脚本沿用维护者本地工作区布局：`30-发布版本/`（发布产物目录）、`20-测试验证/`（宿主与验证证据）、`00-开发文档/`（设计与错误清单）。这些目录**不在本仓库内**，文档里出现的相对路径是记录上下文，不是可点击链接。
+- `tools/` 下有两类东西：产品/可复用工具（`check` / `doctor` / `upgrade` / `bench` / `build-spec` / `security-scan` / `doc-align` / `audit_plugin.py`）与内部 QA 脚本（`*-probe.mjs`、`*-matrix.mjs`、`evidence-backfill-*.mjs`、`l3/l3e/l4-ui` 等）。后者按上面的内部布局写死路径，仅供维护者复跑，干净克隆里跑不起来，不是用户路径。
+- `tools/doc-align.mjs` 的 22 项里有 4 项读取内部设计文档，公开仓库只跑得通其余 18 项，因此未放进 CI；`npm run verify` 里的 `doctor` 需要真实 DSH 宿主，同样不放进 CI。
