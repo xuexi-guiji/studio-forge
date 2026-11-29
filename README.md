@@ -56,7 +56,8 @@ node tests/run.mjs        # 105 项单测，Node >= 22
 - `freeze` 必须在打开的对话轮次里经审批通道放行；headless / CLI 没有审批应答器，会按 fail-closed 返回 `APPROVAL_UNAVAILABLE`，这是设计行为，不是缺陷。
 - 审批卡出现在对话里，`拒绝` → `APPROVAL_REJECTED`（零落盘）、`允许一次` → `allowed-once`（写 spec）两条分支都已真机点击验证。审批「由谁放行」取决于宿主审批应答者（UI 人工 / ACP 机器决策 / 复用策略），本插件只承诺「结局必须是 `allowed-once` 才继续」，不承诺「每次都必须人工点」。
 - 未在 `0.2.2-rc.3` 之外的其他宿主上做全量验证（`rc.1` / `rc.2` 只有部分对照），`0.2.3` 尚不存在。
-- `0.2.2-rc.1` 的已知 P2（`regex-tool` 描述可写「去重/升序」而模板只做匹配拼接）已改为**门禁内检查**：`studio_check` 的 `L1_DESC_CLAIMS` 会比对描述（含 `output.description`）承诺与产物实现证据，承诺无实现即 FAIL；「不去重、不排序」这类否定表述不算承诺。构建期与对 `<slug>/pkg` 单独复查用的是同一份 `spec.json`，不会一处红一处绿。仍非 GA。
+- `0.2.2-rc.1` 的已知 P2（`regex-tool` 描述可写「去重/升序」而模板只做匹配拼接）已改为**门禁内检查**：`studio_check` 的 `L1_DESC_CLAIMS` 会比对描述（含 `output.description`）承诺与产物实现证据，承诺无实现即 FAIL；「不去重、不排序」这类否定表述不算承诺。构建期与对 `<slug>/pkg` 单独复查用的是同一份 `spec.json`，不会一处红一处绿。
+- `0.2.2-rc.3` 再补三条：`regex-tool` 的数字量词必须有右边界（`#(\d{1,6})(?!\d)`），否则冻结就被拒，避免 `#1234567` 被截成 `123456`；描述承诺「返回数组」而实现只 `join` 成字符串会被 `L1_DESC_CLAIMS` 判 FAIL；老产物若描述写「原样返回」但正则缺边界，`L1_PATTERN_TRUNCATION` 会拦下。仍非 GA。
 - `tools/l3.mjs` 的 boot 预算默认 60s（`--timeout` 可调）。冷机启动 40s 以上是常态，25s 这类偏小值会把「慢」误报成「启动失败」。`l3-report.json` 写在 bundle 目录内是刻意设计（宿主据此发布 `l3.status`），它不属于发布包内容。
 
 ## 仓库结构与文档口径

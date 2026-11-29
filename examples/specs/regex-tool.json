@@ -15,7 +15,7 @@
     "description": "每行一个 issue 编号"
   },
   "behavior": {
-    "pattern": "#(\\d{1,6})",
+    "pattern": "#(\\d{1,6})(?!\\d)",
     "flags": "g",
     "group": 1,
     "inputParam": "text",

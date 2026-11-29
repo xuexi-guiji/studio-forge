@@ -1,4 +1,4 @@
-/** Public surface of studio-forge@0.2.2-rc.2 (rebuild 2026-11-29; rc.1 + L1_DESC_CLAIMS + l3 boot budget). */
+/** Public surface of studio-forge@0.2.2-rc.3 (2026-11-29; rc.2 + 数字边界 / DRAFT_FROZEN / array claim / truncation check). */
 
 export interface StudioSpec {
   slug: string

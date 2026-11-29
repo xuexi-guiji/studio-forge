@@ -341,6 +341,80 @@ test('L1 reads a sorted/de-duped output description as a promise too', () => {
   assert.ok(report.fails.some((f) => f.code === 'L1_DESC_CLAIMS'))
 })
 
+test('regex-tool rejects a trailing digit quantifier without a right boundary', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.behavior.pattern = '#(\\d{1,6})'
+  const res = validateSpec(spec, { hostVersion: HOST })
+  assert.equal(res.ok, false, JSON.stringify(res.fails))
+  const fail = res.fails.find((f) => f.field === 'behavior.pattern')
+  assert.ok(fail, JSON.stringify(res.fails))
+  assert.match(fail.message, /右边界/)
+  assert.match(fail.fix, /\(\?!\\d\)/)
+})
+
+test('regex-tool accepts the same pattern once the right boundary is added', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.behavior.pattern = '#(\\d{1,6})(?!\\d)'
+  const res = validateSpec(spec, { hostVersion: HOST })
+  assert.equal(res.ok, true, JSON.stringify(res.fails))
+})
+
+test('L1 catches an array promise backed only by a joined string', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '#123 形式编号抽取。'
+  spec.output = { description: '按出现顺序返回的编号数组' }
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, false, JSON.stringify(report.fails))
+  const fail = report.fails.find((f) => f.code === 'L1_DESC_CLAIMS')
+  assert.ok(fail, JSON.stringify(report.fails))
+  assert.match(fail.message, /array/)
+})
+
+test('L1 accepts an array promise when the body really returns an array', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '#123 形式编号抽取。'
+  spec.output = { description: '按出现顺序返回的编号数组' }
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  files['lib/index.js'] = files['lib/index.js'].replace("return matches.join('\\n')", 'return Array.from(matches)')
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, true, JSON.stringify(report.fails))
+})
+
+test('L1 flags an older artifact whose regex truncates while the description says 原样', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  // The body was rendered from a safe pattern; simulate a spec frozen before the
+  // boundary rule, whose text still promises verbatim ids.
+  spec.description = '抽取 #123 形式的 issue 编号，按原样返回。'
+  spec.behavior.pattern = '#(\\d{1,6})'
+  const { files } = renderSpec(structuredClone(goodSpec('regex-tool')), { hostVersion: HOST })
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, false, JSON.stringify(report.fails))
+  assert.ok(report.fails.some((f) => f.code === 'L1_PATTERN_TRUNCATION'))
+})
+
+test('update on a frozen draft returns DRAFT_FROZEN instead of a raw write error', () => {
+  const root = mkdtempSync(join(tmpdir(), 'studio-frozen-update-'))
+  try {
+    const svc = new StudioService({}, { root, hostVersion: HOST })
+    const draft = svc.beginDraft({
+      slug: 'frozen-update-tool',
+      kind: 'tool',
+      recipe: 'regex-tool',
+      intent: '统计出现次数'
+    })
+    // Mirror what freeze() leaves behind: scratch dir gone, state frozen.
+    rmSync(join(root, `.draft-${draft.draftId}`), { recursive: true, force: true })
+    svc.drafts.get(draft.draftId).state = 'SpecFrozen'
+    const res = svc.updateDraft(draft.draftId, { description: '改一下' })
+    assert.equal(res.ok, false)
+    assert.equal(res.code, 'DRAFT_FROZEN')
+    assert.match(res.remediation, /discard/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('studio_check on <slug>/pkg finds the frozen spec and re-reports the same verdict as build', () => {
   const root = mkdtempSync(join(tmpdir(), 'studio-check-spec-'))
   try {
