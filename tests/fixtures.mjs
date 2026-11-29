@@ -55,7 +55,7 @@ export const SPECS = [
     description: '从一段文本里抽取所有 issue 编号（#123 形式）。',
     params: [{ name: 'text', type: 'string', required: true, description: '待抽取的文本' }],
     output: { description: '每行一个 issue 编号' },
-    behavior: { pattern: '#(\\d{1,6})', flags: 'g', group: 1, inputParam: 'text', maxMatches: 50 },
+    behavior: { pattern: '#(\\d{1,6})(?!\\d)', flags: 'g', group: 1, inputParam: 'text', maxMatches: 50 },
     limits,
     reuse: {
       decision: 'reference_only',

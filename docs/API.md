@@ -113,7 +113,7 @@ studio-forge 的全部能力都挂在一个 HTTP 命名空间下：**面板 `lib
 请求 `{ "draftId": "b2f1…", "patch": { "description": "…", "governance": {…} } }`。
 
 - 缺 `draftId` → `DRAFT_ID_REQUIRED`
-- `draftId` 不存在 → `DRAFT_NOT_FOUND`
+- `draftId` 不存在 → `DRAFT_NOT_FOUND`；草稿已冻结 → `DRAFT_FROZEN`（不再抛裸 `ENOENT`）
 - 其余：`spec` 浅合并后跑全量 `validateSpec`，返回 `{ ok, draft, hostCompatibility }`，把校验失败项写进 `draft.openQuestions`（`ok:false` 时也返回 `draft`，面板据此逐条提示）
 
 ### `POST /studio/build`
@@ -161,6 +161,7 @@ studio-forge 的全部能力都挂在一个 HTTP 命名空间下：**面板 `lib
 | `ROUTE_ERROR` | 处理函数抛异常（HTTP 500，附 `message`） |
 | `DRAFT_ID_REQUIRED` | `update` 缺 `draftId` |
 | `DRAFT_NOT_FOUND` | `update` 的 `draftId` 已不存在 |
+| `DRAFT_FROZEN` | 对已冻结草稿 `update`：`spec.json` 是唯一真相，改规格需 discard 后重建 |
 | `BAD_SLUGS` | `priority` 传的不是数组 |
 | `BAD_MINUTES` | `batch-minutes` 超出 1–60 |
 | `BAD_SLUG` | `l3` 缺 slug |

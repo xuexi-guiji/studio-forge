@@ -3,6 +3,20 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 逐节完整证据与验收数字在 `RELEASE-NOTES.md`；本文件只记「对外可见的变化」，供使用者判断该不该升级。
 
+## [0.2.2-rc.3] — 2026-11-29（发布件真机验收后的四项修补）
+
+### Fixed
+
+- `regex-tool`：数字量词缺少右边界时冻结直接拒绝（`behavior.pattern`），避免 `#1234567` 被截成 `123456` 却被描述承诺「原样返回」。修正写法：`#(\d{1,6})(?!\d)`。配方 README 同时写明「输出是换行拼接文本，不是数组」。
+- `studio_begin(update)`：对已冻结草稿不再写已删除的 `.draft-<id>` 而抛裸 `ENOENT`，改为返回 `DRAFT_FROZEN` + remediation（discard 后重建）。草稿目录意外缺失时退化到 `DRAFT_NOT_FOUND`。
+
+### Added
+
+- `L1_DESC_CLAIMS` 增加「数组」形状承诺：描述写「返回数组」而实现只 `join` 成字符串会 FAIL；`Array.isArray` / `return [...]` / `Array.from|of` / `JSON.stringify` 才算证据。
+- `L1_PATTERN_TRUNCATION`：老产物若描述含「原样 / 完整 / 精确 / 不截断」而正则的数字量词仍无右边界，`studio_check` 会拦下。
+- 单测新增 6 条：边界拒绝 / 边界放行 / 数组承诺反例与正例 / 老产物截断 / 冻结后 update。
+- 规格校验现在会保留配方给出的 `fix` 文案，不再一律显示「补齐 behavior 字段后重试」。
+
 ## [0.2.2-rc.2] — 2026-11-29（下载件真机验收后的补丁）
 
 ### Added
