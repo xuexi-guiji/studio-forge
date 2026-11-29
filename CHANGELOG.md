@@ -3,6 +3,19 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 逐节完整证据与验收数字在 `RELEASE-NOTES.md`；本文件只记「对外可见的变化」，供使用者判断该不该升级。
 
+## [0.2.2-rc.2] — 2026-11-29（下载件真机验收后的补丁）
+
+### Added
+
+- `L1_DESC_CLAIMS`：`studio_check` 新增一条检查——描述（含 `output.description`）里承诺的「去重 / 排序」必须在产物实现里有证据（`new Set(`、`.sort(`），否则 FAIL 并提示改描述或换 recipe。对应 rc.1 里「描述写了去重升序、`regex-tool` 只做匹配拼接」的静默不一致。否定表述（「不去重、不排序」「without dedupe」）不算承诺。
+- 单测覆盖该检查的正例、反例、否定表述与 `output.description` 承诺四种情形。
+
+### Changed
+
+- `tools/l3.mjs`：boot 预算默认 25s → 60s（`--timeout` 仍可调），避免冷机把「启动慢」误报成「启动失败」；报告里新增 `bootTimeoutSeconds` 与 `reportPath` 字段。
+- `studio_check` 传 `<root>/<slug>/pkg` 时现在能沿路径找到对应 `spec.json`：此前这里只看末段目录名，命中不到 spec 就把同一份产物判成 27/27 全过，与构建期自检的 FAIL 自相矛盾。
+- `README.md`：安装/校验段改用版本占位，sha256 以 Release sidecar 为准（文档改动不再让哈希说明失效）；补充审批口径与 `l3-report.json` 定位说明。
+
 ## [0.2.2-rc.1] — 2026-11-28（第二次收口：发布前质量基线）
 
 ### Added

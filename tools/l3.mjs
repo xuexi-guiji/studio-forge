@@ -7,7 +7,16 @@
  *
  *   add → dump-config sees the row → boot without `did not activate` → remove → dump-config clean
  *
- *   node tools/l3.mjs <bundleDir> [--profile <name>] [--port 7799] [--timeout 25] [--keep] [--dir-add]
+ *   node tools/l3.mjs <bundleDir> [--profile <name>] [--port 7799] [--timeout 60] [--keep] [--dir-add] [--report <path>]
+ *
+ * `--timeout` is the boot budget in seconds. 60s fits a cold, un-warmed machine;
+ * a smaller value on a slow box reports "boot never reached ready" as a product
+ * failure when it is only a clock.
+ *
+ * The report lands in `<bundleDir>/l3-report.json` by default (`--report` overrides).
+ * That is deliberate: the host reads it to publish `l3.status`. It is a side
+ * artifact, not tarball content — `e2e-deep.mjs` deletes it before packing and
+ * `security-scan.mjs` filters it out of listings.
  *
  * By default the bundle is packed with `npm pack` and the tarball is installed:
  * a directory can install while the published artifact cannot (`files` typos,
@@ -27,7 +36,7 @@ const argv = process.argv.slice(2)
 const dirArg = argv.find((a) => !a.startsWith('--'))
 if (!dirArg) {
   console.error(
-    'usage: node tools/l3.mjs <bundleDir> [--profile <name>] [--port <n>] [--timeout <s>] [--keep] [--dir-add]'
+    'usage: node tools/l3.mjs <bundleDir> [--profile <name>] [--port <n>] [--timeout <s>] [--keep] [--dir-add] [--report <path>]'
   )
   process.exit(2)
 }
@@ -39,7 +48,7 @@ const flag = (name, fallback) => {
 const slug = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name
 const profile = flag('profile', `l3-${slug}`)
 const port = Number(flag('port', 7800 + (process.pid % 90)))
-const bootTimeout = Number(flag('timeout', 25))
+const bootTimeout = Number(flag('timeout', 60))
 const keep = argv.includes('--keep')
 const packMode = !argv.includes('--dir-add')
 // npm usually sits next to the node binary; the host's PATH may not carry it.
@@ -193,7 +202,13 @@ const report = {
   steps: results,
   verdict: ok ? 'L3 PASS — installable and activatable' : 'L3 FAIL — do not hand the plugin to a user yet'
 }
+// The report stays next to the bundle on purpose: `studio_check` / `/studio/list`
+// read this file to publish `l3.status`, and never invent a pass. It is a side
+// artifact, not part of the published tarball — `tools/e2e-deep.mjs` removes it
+// before packing, and `tools/security-scan.mjs` filters it out of listings.
 const outPath = flag('report', join(dir, 'l3-report.json'))
+report.reportPath = outPath
+report.bootTimeoutSeconds = bootTimeout
 try {
   writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`)
 } catch {

@@ -1,4 +1,4 @@
-/** Public surface of studio-forge@0.2.2-rc.1 (rebuild 2026-11-27; M6 packaging contract + host guard + doctor). */
+/** Public surface of studio-forge@0.2.2-rc.2 (rebuild 2026-11-29; rc.1 + L1_DESC_CLAIMS + l3 boot budget). */
 
 export interface StudioSpec {
   slug: string

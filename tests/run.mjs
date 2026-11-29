@@ -295,6 +295,71 @@ test('L1 catches a slot key outside the official catalogue', () => {
   assert.ok(report.fails.some((f) => f.code === 'L1_SLOT_KEY'))
 })
 
+test('L1 catches a description that promises work the recipe never does', () => {
+  // The exact failure found on the published 0.2.2-rc.1: regex-tool only extracts,
+  // the description claimed de-duplication and ascending order.
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '从一段文本里抽取所有 issue 编号（#123 形式），去重后按编号升序输出。'
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  const fail = report.fails.find((f) => f.code === 'L1_DESC_CLAIMS')
+  assert.ok(fail, JSON.stringify(report.fails))
+  assert.match(fail.message, /dedupe/)
+  assert.match(fail.message, /sort/)
+})
+
+test('L1 accepts a description whose promise is actually implemented', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '从一段文本里抽取所有 issue 编号（#123 形式），去重后按编号升序输出。'
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  // simulate a recipe/template that really does the work
+  files['lib/index.js'] = files['lib/index.js'].replace(
+    'return matches.join(',
+    'return [...new Set(matches)].sort().join('
+  )
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, true, JSON.stringify(report.fails))
+  assert.ok(report.items.some((i) => i.code === 'L1_DESC_CLAIMS' && i.pass))
+})
+
+test('L1 does not read a negated mention as a promise', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '从一段文本里抽取所有 issue 编号（#123 形式），不去重、不排序，保持出现顺序。'
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, true, JSON.stringify(report.fails))
+  assert.ok(report.items.some((i) => i.code === 'L1_DESC_CLAIMS' && i.pass))
+})
+
+test('L1 reads a sorted/de-duped output description as a promise too', () => {
+  const spec = structuredClone(goodSpec('regex-tool'))
+  spec.description = '从一段文本里抽取所有 issue 编号（#123 形式）。'
+  spec.output = { description: '去重后按编号升序返回的数组' }
+  const { files } = renderSpec(spec, { hostVersion: HOST })
+  const report = runChecks({ files, spec, env: { hostVersion: HOST } })
+  assert.equal(report.pass, false, JSON.stringify(report.fails))
+  assert.ok(report.fails.some((f) => f.code === 'L1_DESC_CLAIMS'))
+})
+
+test('studio_check on <slug>/pkg finds the frozen spec and re-reports the same verdict as build', () => {
+  const root = mkdtempSync(join(tmpdir(), 'studio-check-spec-'))
+  try {
+    const spec = structuredClone(goodSpec('regex-tool'))
+    spec.slug = 'claims-dir-tool'
+    spec.description = '从一段文本里抽取所有 issue 编号（#123 形式），去重后按编号升序输出。'
+    const svc = new StudioService({}, { root, hostVersion: HOST })
+    // The recipe only matches+joins, so the promise is still unbacked here.
+    buildSpec(spec, { root, hostVersion: HOST })
+    writeFileSync(join(root, spec.slug, 'spec.json'), JSON.stringify(spec))
+
+    const report = svc.check(join(root, spec.slug, 'pkg'))
+    assert.equal(report.pass, false, JSON.stringify(report.fails))
+    assert.ok(report.fails.some((f) => f.code === 'L1_DESC_CLAIMS'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 /* ------------------------------------------------ 5. build writes real files */
 
 test('freeze maps an outside-turn throw to APPROVAL_NO_TURN', async () => {

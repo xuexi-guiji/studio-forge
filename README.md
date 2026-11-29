@@ -8,10 +8,10 @@
 
 需要宿主 `dsh >= 0.2.2-rc.1 < 0.3.0`（完整验证版本 `0.2.2-rc.3`）。
 
-**方式一：Release 资产（`releases/download/v0.2.2-rc.1/studio-forge-0.2.2-rc.1.tgz`），拿到 tarball 后本地装：**
+**方式一：Release 资产（`releases/download/v<版本>/studio-forge-<版本>.tgz`，以 Release 页显示的版本为准），拿到 tarball 后本地装：**
 
 ```bash
-dsh plugin --profile <你的 profile> add file:/绝对路径/studio-forge-0.2.2-rc.1.tgz
+dsh plugin --profile <你的 profile> add file:/绝对路径/studio-forge-<版本>.tgz
 ```
 
 本包未发布到 npm（`package.json` 里的 `"private": true` 是有意的），请用上面的 tarball 方式安装。
@@ -26,14 +26,10 @@ dsh plugin --profile <你的 profile> remove studio-forge
 
 ## 校验
 
-发布包 60 件（含 `LICENSE`、`docs/`、`examples/`），sha256：
-
-```
-59ec8fefee86ab756c9bb8fbcac2abaa10ba254d3c755ec65c32318f9dfa6bfc  studio-forge-0.2.2-rc.1.tgz
-```
+发布包 60 件（含 `LICENSE`、`docs/`、`examples/`）。校验以 Release 里同批上传的 sidecar 为准（同一份资产算出的哈希，不随本文档改动而失效）：
 
 ```bash
-sha256sum -c studio-forge-0.2.2-rc.1.tgz.sha256
+sha256sum -c studio-forge-<版本>.tgz.sha256
 ```
 
 tarball 不是字节可复现（mtime 会进 tar），sha 只对发布目录/Release 里那一份有效。
@@ -58,8 +54,10 @@ node tests/run.mjs        # 105 项单测，Node >= 22
 
 - 生成能力与门禁在 `0.2.2-rc.3` 上完整验证过；发布包另做过 35 项真机端到端验收（安装/启动/自检/L3/L2/升级/卸载回滚），并补过一轮真实模型回合：模型自建草稿 → 九门修正 → 审批放行 freeze → build → 装入新 profile 后由模型自己调用生成的工具。
 - `freeze` 必须在打开的对话轮次里经审批通道放行；headless / CLI 没有审批应答器，会按 fail-closed 返回 `APPROVAL_UNAVAILABLE`，这是设计行为，不是缺陷。
+- 审批卡出现在对话里，`拒绝` → `APPROVAL_REJECTED`（零落盘）、`允许一次` → `allowed-once`（写 spec）两条分支都已真机点击验证。审批「由谁放行」取决于宿主审批应答者（UI 人工 / ACP 机器决策 / 复用策略），本插件只承诺「结局必须是 `allowed-once` 才继续」，不承诺「每次都必须人工点」。
 - 未在 `0.2.2-rc.3` 之外的其他宿主上做全量验证（`rc.1` / `rc.2` 只有部分对照），`0.2.3` 尚不存在。
-- 已知 P2：`regex-tool` 模板当前只做「匹配原文、换行拼接」，规格描述里的去重与数字升序尚未落到实现；本版本仍非 GA。
+- `0.2.2-rc.1` 的已知 P2（`regex-tool` 描述可写「去重/升序」而模板只做匹配拼接）已改为**门禁内检查**：`studio_check` 的 `L1_DESC_CLAIMS` 会比对描述（含 `output.description`）承诺与产物实现证据，承诺无实现即 FAIL；「不去重、不排序」这类否定表述不算承诺。构建期与对 `<slug>/pkg` 单独复查用的是同一份 `spec.json`，不会一处红一处绿。仍非 GA。
+- `tools/l3.mjs` 的 boot 预算默认 60s（`--timeout` 可调）。冷机启动 40s 以上是常态，25s 这类偏小值会把「慢」误报成「启动失败」。`l3-report.json` 写在 bundle 目录内是刻意设计（宿主据此发布 `l3.status`），它不属于发布包内容。
 
 ## 仓库结构与文档口径
 
