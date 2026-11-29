@@ -1,0 +1,6 @@
+node_modules/
+*.tgz
+lib/slots.json
+*.md
+package-lock.json
+coverage/

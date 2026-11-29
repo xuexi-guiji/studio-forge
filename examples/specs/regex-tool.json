@@ -1,0 +1,33 @@
+{
+  "slug": "issue-ref-tool",
+  "kind": "tool",
+  "recipe": "regex-tool",
+  "description": "从一段文本里抽取所有 issue 编号（#123 形式）。",
+  "params": [
+    {
+      "name": "text",
+      "type": "string",
+      "required": true,
+      "description": "待抽取的文本"
+    }
+  ],
+  "output": {
+    "description": "每行一个 issue 编号"
+  },
+  "behavior": {
+    "pattern": "#(\\d{1,6})",
+    "flags": "g",
+    "group": 1,
+    "inputParam": "text",
+    "maxMatches": 50
+  },
+  "limits": {
+    "timeoutMs": 15000,
+    "maxOutputChars": 4000
+  },
+  "reuse": {
+    "decision": "reference_only",
+    "reason": "参考了生态里的 regex 工具写法，但模板不同",
+    "candidates": ["dsh-primer/templates/tool"]
+  }
+}

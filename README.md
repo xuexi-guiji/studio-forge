@@ -1,0 +1,66 @@
+# studio-forge（DSH 元插件）
+
+在 DeepSeek Harness（DSH）里用自然语言描述需求，生成一个可安装的 DSH 插件 bundle：支持 tool / command / event / service / UI 槽位，带静态检查、冻结、打包留证与自检。
+
+许可证 **MIT**，与宿主 DSH（`@deepseek-ai/dsh-root`，MIT）保持一致，见 [LICENSE](LICENSE)。这是「技术用户可装」的版本，**不是对外 GA 声明**：多宿主全量矩阵尚未覆盖；真实模型回合已在 Web 宿主 + 审批通道验证通过。
+
+## 装
+
+需要宿主 `dsh >= 0.2.2-rc.1 < 0.3.0`（完整验证版本 `0.2.2-rc.3`）。
+
+**方式一：Release 资产（`releases/download/v0.2.2-rc.1/studio-forge-0.2.2-rc.1.tgz`），拿到 tarball 后本地装：**
+
+```bash
+dsh plugin --profile <你的 profile> add file:/绝对路径/studio-forge-0.2.2-rc.1.tgz
+```
+
+**方式二：直接从仓库分支装（可复现性弱，试用够用）：**
+
+```bash
+dsh plugin --profile <你的 profile> add github:xuexi-guiji/studio-forge#main
+```
+
+`add` 会自动把 `studio-forge` 写进该 profile 的 `dsh.profile.bundles`，不需要手改 bundles。装完重启 `dsh`，进入 设置 → Studio，应看到绿色「自检通过」条；红色会点名具体异常项。
+
+卸载：
+
+```bash
+dsh plugin --profile <你的 profile> remove studio-forge
+```
+
+## 校验
+
+发布包 60 件（含 `LICENSE`、`docs/`、`examples/`），sha256：
+
+```
+59ec8fefee86ab756c9bb8fbcac2abaa10ba254d3c755ec65c32318f9dfa6bfc  studio-forge-0.2.2-rc.1.tgz
+```
+
+```bash
+sha256sum -c studio-forge-0.2.2-rc.1.tgz.sha256
+```
+
+tarball 不是字节可复现（mtime 会进 tar），sha 只对发布目录/Release 里那一份有效。
+
+## 升级
+
+本仓带 `tools/upgrade.mjs`：读 `index.json` → 校验 sha256 → `remove` → `add`。
+
+```bash
+node tools/upgrade.mjs --profile <profile> --dist <发布目录>     # 有 index.json 的目录
+node tools/upgrade.mjs --profile <profile> --tgz <下载到的 tgz>  # 不走 index
+```
+
+## 自检
+
+```bash
+node tools/doctor.mjs     # CLI 深检：宿主/manifest/槽位/状态目录/审批/包体；需 dsh 在 PATH 或设 DSH_BIN
+node tests/run.mjs        # 105 项单测，Node >= 22
+```
+
+## 现状
+
+- 生成能力与门禁在 `0.2.2-rc.3` 上完整验证过；发布包另做过 35 项真机端到端验收（安装/启动/自检/L3/L2/升级/卸载回滚），并补过一轮真实模型回合：模型自建草稿 → 九门修正 → 审批放行 freeze → build → 装入新 profile 后由模型自己调用生成的工具。
+- `freeze` 必须在打开的对话轮次里经审批通道放行；headless / CLI 没有审批应答器，会按 fail-closed 返回 `APPROVAL_UNAVAILABLE`，这是设计行为，不是缺陷。
+- 未在 `0.2.2-rc.2` 之外的其他宿主上做全量验证；0.2.3 尚不存在。
+- 已知 P2：`regex-tool` 模板当前只做「匹配原文、换行拼接」，规格描述里的去重与数字升序尚未落到实现；本版本仍非 GA。

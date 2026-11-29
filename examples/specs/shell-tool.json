@@ -1,0 +1,31 @@
+{
+  "slug": "release-log-tool",
+  "kind": "tool",
+  "recipe": "shell-tool",
+  "description": "在 git 仓库里按关键词搜索提交信息并返回命中行。",
+  "params": [
+    {
+      "name": "keyword",
+      "type": "string",
+      "required": true,
+      "description": "要搜索的提交关键词",
+      "pattern": "^[A-Za-z0-9 _-]{2,40}$"
+    }
+  ],
+  "output": {
+    "description": "rg 命中行，每行一条"
+  },
+  "behavior": {
+    "argv": ["git", "log", "--oneline", "--grep", "{{keyword}}"],
+    "workdir": "."
+  },
+  "limits": {
+    "timeoutMs": 15000,
+    "maxOutputChars": 4000
+  },
+  "reuse": {
+    "decision": "from_scratch",
+    "reason": "需要固定 argv 模板与超时，不适合直接暴露 shell",
+    "candidates": ["dsh-better-tools（bash 工具过于宽泛）"]
+  }
+}

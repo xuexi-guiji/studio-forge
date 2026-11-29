@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: install (lockfile strict)
+        run: npm ci
+
+      - name: lint
+        run: npm run lint
+
+      - name: format check
+        run: npm run format:check
+
+      - name: unit tests
+        run: npm test
+
+      - name: coverage gate
+        run: npm run coverage
+
+      - name: doc align
+        run: node tools/doc-align.mjs
+
+      - name: package manifest sanity
+        run: |
+          node -e "const p=require('./package.json'); if(!p.engines?.dsh) process.exit(1); if(!p.engines?.node) process.exit(1); if(!p.files?.length) process.exit(1); if(p.license!=='MIT') process.exit(1); console.log('manifest ok')"
+
+      - name: examples are buildable
+        run: |
+          for f in examples/specs/*.json; do
+            node tools/build-spec.mjs "$f" --host 0.2.2-rc.3 --root "$RUNNER_TEMP/out"
+          done
+
+# 只跑 ubuntu 是刻意的：本项目不支持 Windows（/proc 采样与 tar 语义差异），
+# 加 windows runner 只会得到一条注定红的 job，是噪声不是信号。
+# doctor 不进 CI：它检测「当前宿主」，CI 里没有 DSH，只会产生环境性 FAIL。
+# 自动发版留到仓库公开、拿到稳定写凭证之后再做，避免配置一条跑不起来的流水线。

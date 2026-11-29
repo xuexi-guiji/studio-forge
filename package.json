@@ -1,0 +1,81 @@
+{
+  "name": "studio-forge",
+  "version": "0.2.2-rc.1",
+  "license": "MIT",
+  "private": true,
+  "author": "studio-forge authors",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**/*.d.ts",
+    "lib/**/*.js",
+    "lib/slots.json",
+    "cordis.patch.yml",
+    "tools/*.mjs",
+    "tools/*.py",
+    "README.md",
+    "RELEASE-NOTES.md",
+    "lib/client.js",
+    "docs/*.md",
+    "examples/README.md",
+    "examples/specs/*.json",
+    "bench/latest.json",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "plugin-generator",
+    "cordis",
+    "deepseek-harness"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.1 <0.3.0"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "check": "node tools/check.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "coverage": "c8 --reporter=text-summary --check-coverage --lines 78 --branches 60 --functions 80 node tests/run.mjs",
+    "bench": "node tools/bench.mjs --n 30",
+    "verify": "npm run lint && npm run format:check && npm test && npm run coverage && node tools/doc-align.mjs && node tools/doctor.mjs"
+  },
+  "description": "Studio Forge — 元插件：按确定性配方生成 DSH 插件 bundle；v1.4 六配方 + v1.5 tool-suite/bundle-kit 增量，三层校验（含 L3 装后验证），不自动安装",
+  "devDependencies": {
+    "c8": "^10.1.3",
+    "eslint": "^9.39.4",
+    "prettier": "^3.10.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xuexi-guiji/studio-forge.git"
+  },
+  "homepage": "https://github.com/xuexi-guiji/studio-forge#readme",
+  "bugs": {
+    "url": "https://github.com/xuexi-guiji/studio-forge/issues"
+  }
+}

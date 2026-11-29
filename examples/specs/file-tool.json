@@ -1,0 +1,31 @@
+{
+  "slug": "repo-notes-tool",
+  "kind": "tool",
+  "recipe": "file-tool",
+  "description": "在 notes 根目录内读取一个 Markdown 笔记并返回原文。",
+  "params": [
+    {
+      "name": "path",
+      "type": "string",
+      "required": true,
+      "description": "相对 notes 的文件路径，例如 daily/2026-11-15.md"
+    }
+  ],
+  "output": {
+    "description": "笔记原文（UTF-8 文本）"
+  },
+  "behavior": {
+    "op": "read",
+    "root": "notes",
+    "maxBytes": 200000
+  },
+  "limits": {
+    "timeoutMs": 15000,
+    "maxOutputChars": 4000
+  },
+  "reuse": {
+    "decision": "from_scratch",
+    "reason": "现有插件都不做本地笔记读取，且需要根目录约束",
+    "candidates": ["dsh-primer（只读官方文档）"]
+  }
+}
